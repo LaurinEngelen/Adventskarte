@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>1. Dezember – Für Julietta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Great+Vibes&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-center: #ffffff;
+      --bg-mid: #fcfaf4;
+      --bg-edge: #f2ebdc;
+      --ink-gold: #8c6d32;
+      --ink-dark: #4f3d1d;
+      --pill-bg: rgba(255, 253, 248, 0.9);
+      --pill-border: rgba(166, 136, 72, 0.35);
+      --pill-shadow: 0 8px 24px rgba(120, 92, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, var(--bg-center) 0%, var(--bg-mid) 56%, var(--bg-edge) 100%);
+      font-family: 'Quicksand', system-ui, -apple-system, sans-serif;
+      color: var(--ink-dark);
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      opacity: 0;
+      transition: opacity 0.38s ease;
+    }
+
+    #scene-container.ready {
+      opacity: 1;
+    }
+
+    #scene-container.locked {
+      filter: blur(6px);
+      pointer-events: none;
+      transition: opacity 0.38s ease, filter 0.5s ease;
+    }
+
+    #scene-container.is-clickable {
+      cursor: pointer;
+    }
+
+    #scene-container.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Subtle discreet UI overlay */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: max(18px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      z-index: 10;
+    }
+
+    .bottom-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      font-size: clamp(13px, 2.2vw, 14.5px);
+      font-weight: 600;
+      color: rgba(115, 92, 52, 0.72);
+      letter-spacing: 0.03em;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .hint-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hint-pill.bounce .hint-arrow {
+      display: inline-block;
+      animation: bounceUp 1.1s ease-in-out infinite;
+    }
+
+    @keyframes bounceUp {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .swipe-guide {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 8;
+    }
+
+    .swipe-guide.visible {
+      opacity: 1;
+    }
+
+    .swipe-chevron {
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      display: grid;
+      place-items: center;
+      color: rgba(140, 109, 50, 0.58);
+      font-size: 22px;
+      font-weight: 700;
+      animation: swipeFloat 1.3s ease-in-out infinite;
+    }
+
+    @keyframes swipeFloat {
+      0% { transform: translateY(12px) scale(0.92); opacity: 0.5; }
+      50% { transform: translateY(-14px) scale(1.06); opacity: 1; }
+      100% { transform: translateY(-22px) scale(0.95); opacity: 0; }
+    }
+
+    /* Error fallback banner if WebGL / Three.js fails */
+    #fallback-msg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      background: #fcfaf4;
+    }
+
+    #fallback-msg .box {
+      max-width: 460px;
+      padding: 28px;
+      border-radius: 24px;
+      border: 2px solid #c9ae6b;
+      background: #ffffff;
+      box-shadow: var(--pill-shadow);
+    }
+
+    /* Storybook Password Gate */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.55) 0%, rgba(245, 239, 224, 0.78) 100%);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.42s ease, transform 0.42s ease;
+    }
+
+    .gate-overlay.unlocked {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 34px 28px 28px;
+      border-radius: 28px;
+      background: rgba(255, 253, 248, 0.96);
+      border: 2.5px solid rgba(166, 136, 72, 0.48);
+      box-shadow: 0 18px 46px rgba(110, 86, 42, 0.16), inset 0 0 0 6px rgba(255, 253, 248, 0.95), inset 0 0 0 7.5px rgba(166, 136, 72, 0.22);
+      text-align: center;
+      transition: transform 0.25s ease;
+    }
+
+    .gate-card.shake {
+      animation: gateShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes gateShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .gate-date {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-gold);
+      margin-bottom: 4px;
+    }
+
+    .gate-title {
+      margin: 0 0 18px;
+      font-family: 'Great Vibes', 'Cormorant Garamond', cursive;
+      font-size: 46px;
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--ink-dark);
+    }
+
+    .gate-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gate-input {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      border: 2px solid rgba(166, 136, 72, 0.38);
+      background: #ffffff;
+      font-family: 'Quicksand', system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-dark);
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gate-input::placeholder {
+      color: rgba(140, 109, 50, 0.5);
+    }
+
+    .gate-input:focus {
+      border-color: #a08242;
+      box-shadow: 0 0 0 4px rgba(203, 176, 110, 0.22);
+    }
+
+    .gate-submit {
+      width: 100%;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 2px solid #8c6d32;
+      background: linear-gradient(180deg, #dfc383 0%, #caa657 100%);
+      color: #3a2b12;
+      font-family: 'Quicksand', system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(140, 109, 50, 0.18);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease;
+    }
+
+    .gate-submit:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .gate-submit:active {
+      transform: scale(0.97);
+    }
+
+    .gate-error {
+      min-height: 18px;
+      margin: 8px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: #a3483b;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .gate-error.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-container" class="locked" aria-label="Interaktive 3D Adventskalender-Karte"></div>
+
+  <div class="gate-overlay" id="gate-overlay">
+    <div class="gate-card" id="gate-card">
+      <div class="gate-date">1. Dezember</div>
+      <h1 class="gate-title">Für Julietta</h1>
+      <form class="gate-form" id="gate-form" autocomplete="off">
+        <input class="gate-input" id="gate-input" type="password" placeholder="Passwort eingeben …" aria-label="Passwort" required autofocus />
+        <button class="gate-submit" type="submit">Öffnen</button>
+      </form>
+      <p class="gate-error" id="gate-error" role="alert">Das war leider nicht das richtige Passwort.</p>
+    </div>
+  </div>
+
+  <div class="swipe-guide" id="swipe-guide" aria-hidden="true">
+    <div class="swipe-chevron">↑</div>
+  </div>
+
+  <div class="ui-layer">
+    <div class="bottom-bar">
+      <div class="hint-pill" id="hint-pill" aria-live="polite">
+        <span class="hint-text">Klicke auf den Umschlag</span>
+        <span class="hint-arrow" hidden>↑</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="fallback-msg">
+    <div class="box">
+      <h2>3D-Ansicht konnte nicht geladen werden</h2>
+      <p>Bitte öffne diese Seite in einem aktuellen Browser mit aktivierter WebGL- und Internetverbindung (für Three.js).</p>
+    </div>
+  </div>
+
+  <!-- Classic UMD Three.js build works seamlessly on both https:// and file:// -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
+          integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C"
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+
+  <script>
+    (async function () {
+      'use strict';
+
+      if (typeof THREE === 'undefined') {
+        document.getElementById('fallback-msg').style.display = 'grid';
+        return;
+      }
+
+      // Wait once for web fonts before generating textures so animations never stutter mid-flight
+      if (document.fonts && document.fonts.ready) {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise((res) => setTimeout(res, 900))
+        ]);
+      }
+
+      // =====================================================================
+      // 1. CONSTANTS & EXACT CARD COPY
+      // =====================================================================
+      const TEX_W = 1024;
+      const TEX_H = 1448;
+      const TEX_SCALE = 1.5; // 1536x2172 HiDPI textures: sharp text with smooth GPU upload
+
+      const CARD_W = 2.10;
+      const CARD_H = 2.97;
+      const CARD_LEAF_DEPTH = 0.016;
+      const CARD_BEVEL = 0.010;
+      const CARD_R = 0.085;
+
+      // Crisp 4:3 horizontal rectangular envelope
+      const ENV_W = 3.60;
+      const ENV_H = 2.65;
+      const ENV_CAVITY = 0.09;
+      const ENV_WALL = 0.022;
+      const ENV_R = 0.075;
+
+      const OUTLINE_COLOR = 0x7b5f34; // Warm playful comic/storybook contour
+      const PAPER_HEX = '#f6eed9';
+      const GOLD_MAIN = '#a08242';
+      const GOLD_DARK = '#7d622c';
+      const GOLD_LIGHT = '#cbb06e';
+
+      const LETTER_PARAGRAPHS = [
+        'Hinter diesem ersten Türchen wartet der Anfang eines Geheimnisses auf dich.',
+        'Ab heute begleitet dich durch den Dezember jeden Tag eine kleine Box mit neuen Puzzleteilen. Stück für Stück wächst daraus über die nächsten Wochen ein vollständiges Bild. Doch dieses Puzzle endet nicht mit dem letzten Teil: Sobald an Heiligabend alles an seinem Platz liegt, beginnt die eigentliche Aufgabe. Im fertigen Motiv verbergen sich knifflige Rätsel, die darauf warten, von dir entdeckt und gelöst zu werden.',
+        'Viel Freude beim Puzzeln, Kombinieren und Entdecken durch den Advent!'
+      ];
+
+      // =====================================================================
+      // 2. EASING & MATH HELPERS
+      // =====================================================================
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const damp = (cur, target, lambda, dt) => lerp(cur, target, 1 - Math.exp(-lambda * dt));
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeInOutCubic = (t) => {
+        t = clamp(t, 0, 1);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeOutBack = (t, s = 1.45) => {
+        t = clamp(t, 0, 1) - 1;
+        return 1 + (s + 1) * t * t * t + s * t * t;
+      };
+
+      function createRoundedRectShape(w, h, r, centered = true) {
+        const shape = new THREE.Shape();
+        const x0 = centered ? -w / 2 : 0;
+        const y0 = centered ? -h / 2 : -h / 2;
+        const x1 = x0 + w;
+        const y1 = y0 + h;
+        const rr = Math.min(r, w / 2, h / 2);
+
+        shape.moveTo(x0 + rr, y0);
+        shape.lineTo(x1 - rr, y0);
+        shape.quadraticCurveTo(x1, y0, x1, y0 + rr);
+        shape.lineTo(x1, y1 - rr);
+        shape.quadraticCurveTo(x1, y1, x1 - rr, y1);
+        shape.lineTo(x0 + rr, y1);
+        shape.quadraticCurveTo(x0, y1, x0, y1 - rr);
+        shape.lineTo(x0, y0 + rr);
+        shape.quadraticCurveTo(x0, y0, x0 + rr, y0);
+        return shape;
+      }
+
+      // Normalize ShapeGeometry UVs cleanly to [0, 1] x [0, 1]
+      function createNormalizedRoundedPlane(w, h, r, centered = true) {
+        const shape = createRoundedRectShape(w, h, r, centered);
+        const geo = new THREE.ShapeGeometry(shape, 16);
+        const pos = geo.attributes.position;
+        const uvs = geo.attributes.uv;
+        const minX = centered ? -w / 2 : 0;
+        const minY = -h / 2;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          uvs.setXY(i, (x - minX) / w, (y - minY) / h);
+        }
+        uvs.needsUpdate = true;
+        return geo;
+      }
+
+      function addOutlineMesh(parent, geometry, scaleVec, offsetZ = 0) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: OUTLINE_COLOR,
+          side: THREE.BackSide
+        });
+        const outline = new THREE.Mesh(geometry, mat);
+        outline.scale.copy(scaleVec);
+        outline.position.z = offsetZ;
+        parent.add(outline);
+        return outline;
+      }
+
+      // =====================================================================
+      // 3. PROCEDURAL ARTWORK & TEXTURE GENERATOR (MATCHING PDF PAGES)
+      // =====================================================================
+      function createHiResCardCanvas() {
+        const canvas = document.createElement('canvas');
+        canvas.width = TEX_W * TEX_SCALE;
+        canvas.height = TEX_H * TEX_SCALE;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(TEX_SCALE, TEX_SCALE);
+        return { canvas, ctx };
+      }
+
+      function finalizeCrispTexture(canvas) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 16;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        return tex;
+      }
+
+      function drawPaperBase(ctx, w, h) {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#fbf6e7');
+        grad.addColorStop(0.5, PAPER_HEX);
+        grad.addColorStop(1, '#efe4c8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle warm paper grain dots
+        ctx.save();
+        for (let i = 0; i < 450; i++) {
+          const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * w;
+          const y = (Math.sin(i * 78.233) * 29431.1234 % 1 + 1) % 1 * h;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(160, 130, 66, 0.03)' : 'rgba(255, 255, 255, 0.25)';
+          ctx.fillRect(x, y, 2, 2);
+        }
+        ctx.restore();
+      }
+
+      function drawWhiteEnvelopeBase(ctx, w, h) {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.55, '#fdfdfb');
+        grad.addColorStop(1, '#f7f6f1');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        for (let i = 0; i < 300; i++) {
+          const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * w;
+          const y = (Math.sin(i * 78.233) * 29431.1234 % 1 + 1) % 1 * h;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(180, 172, 155, 0.035)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.fillRect(x, y, 2, 2);
+        }
+        ctx.restore();
+      }
+
+      function drawFiveStar(ctx, cx, cy, outerR, innerR, fill = false, stroke = GOLD_MAIN, lineWidth = 2) {
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const px = cx + Math.cos(a) * r;
+          const py = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSparkleStar(ctx, cx, cy, r, color = GOLD_MAIN) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 4;
+          const len = i % 2 === 0 ? r : r * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(a) * len, cy - Math.sin(a) * len);
+          ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPineBranch(ctx, ox, oy, angle, length) {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(angle);
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineCap = 'round';
+
+        // Stem
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(length * 0.5, -length * 0.06, length, 0);
+        ctx.stroke();
+
+        // Needles
+        const count = 22;
+        ctx.lineWidth = 1.8;
+        for (let i = 2; i < count; i++) {
+          const t = i / count;
+          const sx = t * length;
+          const sy = -Math.sin(t * Math.PI) * length * 0.03;
+          const nLen = (1 - t * 0.52) * 34;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - nLen * 0.35, sy - nLen * 0.85);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - nLen * 0.35, sy + nLen * 0.85);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSwirl(ctx, x, y, r, startAng, turns, ccw = false, lw = 2.4) {
+        ctx.save();
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const steps = 42;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = startAng + (ccw ? -1 : 1) * t * turns * Math.PI * 2;
+          const rad = r * (1 - t * 0.82);
+          const px = x + Math.cos(ang) * rad;
+          const py = y + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFiligreeBorder(ctx, w, h) {
+        ctx.save();
+        const pad = 54;
+        const innerPad = 68;
+
+        // Outer double gold frame
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(innerPad, innerPad, w - innerPad * 2, h - innerPad * 2);
+
+        // Corner pine clusters + decorative star medallions + curling scrolls
+        const corners = [
+          { x: innerPad, y: innerPad, sx: 1, sy: 1 },
+          { x: w - innerPad, y: innerPad, sx: -1, sy: 1 },
+          { x: innerPad, y: h - innerPad, sx: 1, sy: -1 },
+          { x: w - innerPad, y: h - innerPad, sx: -1, sy: -1 }
+        ];
+
+        corners.forEach((c) => {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.sx, c.sy);
+
+          // Pine needles fanning from corner
+          drawPineBranch(ctx, 8, 8, Math.PI * 0.24, 155);
+          drawPineBranch(ctx, 10, 6, Math.PI * 0.11, 130);
+          drawPineBranch(ctx, 6, 10, Math.PI * 0.38, 130);
+
+          // Corner swirls along top and side
+          drawSwirl(ctx, 185, 42, 34, Math.PI, 1.35, false, 2.4);
+          drawSwirl(ctx, 265, 38, 26, Math.PI * 0.8, 1.25, true, 2.2);
+          drawSwirl(ctx, 42, 185, 34, -Math.PI / 2, 1.35, true, 2.4);
+          drawSwirl(ctx, 38, 265, 26, -Math.PI / 2, 1.25, false, 2.2);
+
+          // Decorative star ring near corner
+          ctx.fillStyle = PAPER_HEX;
+          ctx.strokeStyle = GOLD_MAIN;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(82, 170, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawFiveStar(ctx, 82, 170, 14, 6, GOLD_LIGHT, GOLD_DARK, 1.6);
+
+          ctx.beginPath();
+          ctx.arc(170, 82, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawFiveStar(ctx, 170, 82, 12, 5.5, GOLD_LIGHT, GOLD_DARK, 1.5);
+
+          // Tiny dots & circles along vines
+          const dots = [[135, 35, 5], [220, 62, 4], [310, 34, 5], [35, 135, 5], [62, 220, 4], [34, 310, 5], [122, 122, 4]];
+          dots.forEach(([dx, dy, dr]) => {
+            ctx.beginPath();
+            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+            ctx.strokeStyle = GOLD_MAIN;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          });
+
+          ctx.restore();
+        });
+
+        // Top & Bottom center star medallions
+        [innerPad + 28, h - innerPad - 28].forEach((cy, idx) => {
+          const dir = idx === 0 ? 1 : -1;
+          ctx.fillStyle = PAPER_HEX;
+          ctx.strokeStyle = GOLD_MAIN;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(w / 2, cy, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawFiveStar(ctx, w / 2, cy, 17, 7.5, GOLD_LIGHT, GOLD_DARK, 1.8);
+
+          drawSwirl(ctx, w / 2 - 75, cy + dir * 4, 24, 0, 1.2, dir > 0, 2.2);
+          drawSwirl(ctx, w / 2 + 75, cy + dir * 4, 24, Math.PI, 1.2, dir < 0, 2.2);
+          drawSparkleStar(ctx, w / 2 - 125, cy + dir * 24, 12, GOLD_MAIN);
+          drawSparkleStar(ctx, w / 2 + 125, cy + dir * 24, 12, GOLD_MAIN);
+        });
+
+        // Left & Right decorative stained-glass / geometric side borders
+        [innerPad, w - innerPad].forEach((bx, sideIdx) => {
+          const sign = sideIdx === 0 ? 1 : -1;
+          ctx.save();
+          ctx.strokeStyle = GOLD_MAIN;
+          ctx.lineWidth = 1.8;
+          const midY = h / 2;
+          const bandH = 380;
+          ctx.beginPath();
+          ctx.moveTo(bx, midY - bandH / 2);
+          ctx.quadraticCurveTo(bx + sign * 58, midY, bx, midY + bandH / 2);
+          ctx.stroke();
+
+          for (let y = midY - 170; y <= midY + 170; y += 38) {
+            const norm = 1 - Math.abs(y - midY) / 190;
+            const span = 18 + norm * 32;
+            ctx.beginPath();
+            ctx.moveTo(bx, y);
+            ctx.lineTo(bx + sign * span, y + 14);
+            ctx.stroke();
+          }
+
+          // Side star medallions
+          [midY - 215, midY + 215].forEach((sy) => {
+            ctx.fillStyle = PAPER_HEX;
+            ctx.beginPath();
+            ctx.arc(bx + sign * 28, sy, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawFiveStar(ctx, bx + sign * 28, sy, 11, 5, GOLD_LIGHT, GOLD_DARK, 1.5);
+          });
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function drawPuzzlePiece(ctx, cx, cy, size, rot = 0, fill = PAPER_HEX) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        const s = size / 2;
+        const k = size * 0.22;
+
+        ctx.beginPath();
+        ctx.moveTo(-s, -s);
+        // Top edge with knob out
+        ctx.lineTo(-k * 0.55, -s);
+        ctx.bezierCurveTo(-k, -s - k * 1.45, k, -s - k * 1.45, k * 0.55, -s);
+        ctx.lineTo(s, -s);
+        // Right edge with socket in
+        ctx.lineTo(s, -k * 0.55);
+        ctx.bezierCurveTo(s - k * 1.35, -k, s - k * 1.35, k, s, k * 0.55);
+        ctx.lineTo(s, s);
+        // Bottom edge with knob out
+        ctx.lineTo(k * 0.55, s);
+        ctx.bezierCurveTo(k, s + k * 1.45, -k, s + k * 1.45, -k * 0.55, s);
+        ctx.lineTo(-s, s);
+        // Left edge flat/gentle curve
+        ctx.lineTo(-s, k * 0.55);
+        ctx.bezierCurveTo(-s - k * 1.3, k, -s - k * 1.3, -k, -s, -k * 0.55);
+        ctx.closePath();
+
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = GOLD_DARK;
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Subtle inner comic highlight
+        ctx.strokeStyle = 'rgba(203, 176, 110, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(-s * 0.52, -s * 0.52, s * 1.04, s * 1.04);
+        ctx.restore();
+      }
+
+      function drawPineTree(ctx, cx, baseY, height, width) {
+        ctx.save();
+        ctx.translate(cx, baseY);
+        ctx.fillStyle = PAPER_HEX;
+        ctx.strokeStyle = GOLD_DARK;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+
+        const tiers = 4;
+        for (let i = 0; i < tiers; i++) {
+          const t0 = i / tiers;
+          const t1 = (i + 1.12) / tiers;
+          const yBot = -t0 * height * 0.78;
+          const yTop = -Math.min(1, t1) * height;
+          const w = (width / 2) * (1 - t0 * 0.62);
+
+          ctx.beginPath();
+          ctx.moveTo(0, yTop);
+          ctx.quadraticCurveTo(w * 0.48, (yTop + yBot) * 0.52, w, yBot);
+          ctx.quadraticCurveTo(w * 0.4, yBot + 10, 0, yBot + 4);
+          ctx.quadraticCurveTo(-w * 0.4, yBot + 10, -w, yBot);
+          ctx.quadraticCurveTo(-w * 0.48, (yTop + yBot) * 0.52, 0, yTop);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Cute hatch/needle details
+          ctx.save();
+          ctx.strokeStyle = GOLD_MAIN;
+          ctx.lineWidth = 1.4;
+          for (let k = -2; k <= 2; k++) {
+            const hx = k * w * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(hx, yBot - 6);
+            ctx.lineTo(hx * 0.85, yBot - 22);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawSwirlingCloud(ctx, cx, cy, scale = 1) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(251, 248, 239, 0.9)';
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(-90, 20);
+        ctx.bezierCurveTo(-110, -5, -75, -35, -45, -22);
+        ctx.bezierCurveTo(-30, -60, 30, -60, 48, -22);
+        ctx.bezierCurveTo(85, -32, 110, 2, 85, 22);
+        ctx.quadraticCurveTo(0, 30, -90, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner swirl
+        drawSwirl(ctx, -20, 4, 18, 0, 1.3, false, 2);
+        drawSwirl(ctx, 44, 6, 14, Math.PI, 1.2, true, 1.8);
+        ctx.restore();
+      }
+
+      function drawObservatory(ctx, cx, baseY) {
+        ctx.save();
+        ctx.translate(cx, baseY);
+
+        // 1. Telescope barrel protruding from dome (drawn behind dome front rim)
+        ctx.save();
+        ctx.translate(22, -238);
+        ctx.rotate(-0.62);
+        ctx.fillStyle = PAPER_HEX;
+        ctx.strokeStyle = GOLD_DARK;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+
+        // Main tube
+        ctx.beginPath();
+        ctx.rect(0, -26, 175, 52);
+        ctx.fill();
+        ctx.stroke();
+
+        // Extended eyepiece/front hood
+        ctx.beginPath();
+        ctx.rect(175, -31, 48, 62);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brass bands & lens rim
+        ctx.beginPath();
+        ctx.ellipse(223, 0, 10, 31, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#efe6cf';
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(65, -26); ctx.lineTo(65, 26);
+        ctx.moveTo(125, -26); ctx.lineTo(125, 26);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Observatory Dome
+        ctx.fillStyle = PAPER_HEX;
+        ctx.strokeStyle = GOLD_DARK;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, -172, 144, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dome vertical ribs & slit
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 2;
+        [-88, -42, 4, 52, 96].forEach((rx) => {
+          ctx.beginPath();
+          ctx.moveTo(rx, -172);
+          ctx.quadraticCurveTo(rx * 0.68, -260, 0, -316);
+          ctx.stroke();
+        });
+        // Horizontal dome ring
+        ctx.beginPath();
+        ctx.moveTo(-132, -214);
+        ctx.quadraticCurveTo(0, -200, 132, -214);
+        ctx.stroke();
+
+        // 3. Upper drum / cornice
+        ctx.fillStyle = PAPER_HEX;
+        ctx.strokeStyle = GOLD_DARK;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.rect(-152, -172, 304, 42);
+        ctx.fill();
+        ctx.stroke();
+
+        // Small arched attic window
+        ctx.beginPath();
+        ctx.moveTo(-22, -130);
+        ctx.lineTo(-22, -152);
+        ctx.arc(0, -152, 22, Math.PI, 0, false);
+        ctx.lineTo(22, -130);
+        ctx.closePath();
+        ctx.fillStyle = '#efe6cf';
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -174); ctx.lineTo(0, -130);
+        ctx.moveTo(-22, -150); ctx.lineTo(22, -150);
+        ctx.stroke();
+
+        // 4. Main cylindrical wall
+        ctx.fillStyle = PAPER_HEX;
+        ctx.beginPath();
+        ctx.rect(-162, -130, 324, 130);
+        ctx.fill();
+        ctx.stroke();
+
+        // Stone cornice molding
+        ctx.fillStyle = '#efe6cf';
+        ctx.fillRect(-170, -130, 340, 14);
+        ctx.strokeRect(-170, -130, 340, 14);
+
+        // Left & Right arched windows
+        [-102, 102].forEach((wx) => {
+          ctx.fillStyle = '#efe6cf';
+          ctx.beginPath();
+          ctx.moveTo(wx - 22, -28);
+          ctx.lineTo(wx - 22, -74);
+          ctx.arc(wx, -74, 22, Math.PI, 0, false);
+          ctx.lineTo(wx + 22, -28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(wx, -96); ctx.lineTo(wx, -28);
+          ctx.moveTo(wx - 22, -62); ctx.lineTo(wx + 22, -62);
+          ctx.stroke();
+        });
+
+        // Central double door with arched fanlight
+        ctx.fillStyle = '#efe6cf';
+        ctx.beginPath();
+        ctx.moveTo(-42, 0);
+        ctx.lineTo(-42, -72);
+        ctx.arc(0, -72, 42, Math.PI, 0, false);
+        ctx.lineTo(42, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PAPER_HEX;
+        ctx.fillRect(-34, -68, 68, 68);
+        ctx.strokeRect(-34, -68, 68, 68);
+        ctx.beginPath();
+        ctx.moveTo(0, -68); ctx.lineTo(0, 0);
+        ctx.moveTo(-42, -72); ctx.lineTo(42, -72);
+        // Fanlight rays
+        ctx.moveTo(0, -72); ctx.lineTo(-26, -102);
+        ctx.moveTo(0, -72); ctx.lineTo(0, -114);
+        ctx.moveTo(0, -72); ctx.lineTo(26, -102);
+        ctx.stroke();
+
+        // Door handles
+        ctx.fillStyle = GOLD_DARK;
+        ctx.beginPath();
+        ctx.arc(-8, -32, 3.2, 0, Math.PI * 2);
+        ctx.arc(8, -32, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front stone steps
+        ctx.fillStyle = PAPER_HEX;
+        for (let s = 0; s < 3; s++) {
+          const sw = 98 + s * 22;
+          const sy = s * 11;
+          ctx.fillRect(-sw / 2, sy, sw, 11);
+          ctx.strokeRect(-sw / 2, sy, sw, 11);
+        }
+
+        ctx.restore();
+      }
+
+      function createCardFrontTexture() {
+        const { canvas, ctx } = createHiResCardCanvas();
+
+        drawPaperBase(ctx, TEX_W, TEX_H);
+        drawFiligreeBorder(ctx, TEX_W, TEX_H);
+
+        // Title: 1. DEZEMBER / Für Julietta
+        ctx.save();
+        ctx.fillStyle = GOLD_DARK;
+        ctx.textAlign = 'center';
+        ctx.font = '700 49px "Quicksand", sans-serif';
+        const title = '1. DEZEMBER';
+        ctx.fillText(title, TEX_W / 2, 265);
+
+        ctx.font = '400 106px "Great Vibes", "Cormorant Garamond", cursive';
+        ctx.fillStyle = GOLD_MAIN;
+        ctx.fillText('Für Julietta', TEX_W / 2, 372);
+        ctx.restore();
+
+        // Moon phases arc
+        const moonY = 475;
+        const moons = [
+          { x: TEX_W / 2 - 150, y: moonY + 18, r: 19, phase: -0.65 },
+          { x: TEX_W / 2 - 78, y: moonY + 4, r: 22, phase: -0.35 },
+          { x: TEX_W / 2, y: moonY - 4, r: 28, phase: 0.0 },
+          { x: TEX_W / 2 + 78, y: moonY + 4, r: 22, phase: 0.35 },
+          { x: TEX_W / 2 + 150, y: moonY + 18, r: 19, phase: 0.65 }
+        ];
+        moons.forEach((m) => {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.fillStyle = '#dfd0a5';
+          ctx.strokeStyle = GOLD_DARK;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = PAPER_HEX;
+          ctx.beginPath();
+          if (m.phase === 0) {
+            ctx.arc(0, 0, m.r - 1, -Math.PI / 2, Math.PI / 2, false);
+          } else if (m.phase < 0) {
+            ctx.arc(m.r * 0.48, 0, m.r * 0.92, 0, Math.PI * 2);
+          } else {
+            ctx.arc(-m.r * 0.48, 0, m.r * 0.92, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Shooting star & constellations
+        ctx.save();
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(355, 420);
+        ctx.quadraticCurveTo(300, 465, 255, 515);
+        ctx.moveTo(340, 412);
+        ctx.quadraticCurveTo(290, 452, 248, 496);
+        ctx.stroke();
+        drawFiveStar(ctx, 238, 525, 19, 8.5, PAPER_HEX, GOLD_DARK, 2.2);
+
+        // Right constellation (Big Dipper style)
+        const constPts = [[735, 405], [780, 415], [818, 438], [848, 468], [888, 465], [898, 502], [854, 510], [848, 468]];
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        constPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        constPts.forEach(([x, y]) => {
+          ctx.fillStyle = GOLD_LIGHT;
+          ctx.beginPath();
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Small stars & sparkles in sky
+        [[190, 420], [285, 395], [645, 470], [725, 540], [220, 740], [790, 760]].forEach(([sx, sy]) => {
+          drawSparkleStar(ctx, sx, sy, 13, GOLD_MAIN);
+        });
+        ctx.restore();
+
+        // Swirling clouds
+        drawSwirlingCloud(ctx, 240, 625, 1.05);
+        drawSwirlingCloud(ctx, 795, 620, 0.98);
+        drawSwirlingCloud(ctx, 520, 560, 0.62);
+
+        // Pine trees flanking observatory
+        drawPineTree(ctx, 195, 1085, 225, 130);
+        drawPineTree(ctx, 285, 1102, 245, 145);
+        drawPineTree(ctx, 735, 1098, 220, 128);
+        drawPineTree(ctx, 825, 1085, 235, 138);
+
+        // Snow ground contours
+        ctx.save();
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(110, 1105);
+        ctx.quadraticCurveTo(260, 1085, 390, 1110);
+        ctx.moveTo(645, 1108);
+        ctx.quadraticCurveTo(775, 1085, 910, 1105);
+        ctx.stroke();
+        ctx.restore();
+
+        // Central Observatory (Sternwarte)
+        drawObservatory(ctx, TEX_W / 2, 1082);
+
+        // Floating & ground puzzle pieces
+        drawPuzzlePiece(ctx, 378, 595, 48, -0.35);
+        drawPuzzlePiece(ctx, 278, 725, 56, 0.28);
+        drawPuzzlePiece(ctx, 748, 705, 52, -0.22);
+        drawPuzzlePiece(ctx, 338, 1168, 50, 0.25);
+        drawPuzzlePiece(ctx, 508, 1218, 48, -0.20);
+        drawPuzzlePiece(ctx, 682, 1172, 52, 0.36);
+
+        // Scattered snow sparkles around foreground
+        for (let i = 0; i < 26; i++) {
+          const sx = 170 + ((i * 73) % 680);
+          const sy = 1135 + ((i * 37) % 145);
+          ctx.fillStyle = GOLD_LIGHT;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3) + 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function wrapParagraphs(ctx, text, maxWidth) {
+        const words = text.split(/\s+/);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = words[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function createCardInsideRightTexture() {
+        const { canvas, ctx } = createHiResCardCanvas();
+
+        drawPaperBase(ctx, TEX_W, TEX_H);
+        drawFiligreeBorder(ctx, TEX_W, TEX_H);
+
+        // Delicate ambient star dots like page 2
+        [[215, 290], [805, 275], [195, 560], [820, 620], [205, 930], [810, 960], [235, 1175], [785, 1185]].forEach(([x, y], i) => {
+          if (i % 2 === 0) drawSparkleStar(ctx, x, y, 10, 'rgba(160, 130, 66, 0.55)');
+          else {
+            ctx.strokeStyle = 'rgba(160, 130, 66, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        });
+
+        // Heading: Liebe Julietta,
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#120e09';
+        ctx.font = '400 78px "Great Vibes", "Cormorant Garamond", cursive';
+        ctx.fillText('Liebe Julietta,', TEX_W / 2, 295);
+
+        // Body text (Cormorant Garamond 600 + dark ink for crisp, classic storybook legibility)
+        const fontSize = 36;
+        const lineHeight = 46;
+        const paraGap = 24;
+        const maxTextW = 735;
+        ctx.font = `600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+        ctx.fillStyle = '#14100b';
+
+        let y = 382;
+        LETTER_PARAGRAPHS.forEach((para) => {
+          const lines = wrapParagraphs(ctx, para, maxTextW);
+          lines.forEach((line) => {
+            ctx.fillText(line, TEX_W / 2, y);
+            y += lineHeight;
+          });
+          y += paraGap;
+        });
+
+        // Signature on an extra line at the end
+        y += 18;
+        ctx.fillStyle = '#120e09';
+        ctx.font = '400 68px "Great Vibes", "Cormorant Garamond", cursive';
+        ctx.fillText('Dein Laurin', TEX_W / 2, y);
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createCardInsideLeftTexture() {
+        const { canvas, ctx } = createHiResCardCanvas();
+
+        drawPaperBase(ctx, TEX_W, TEX_H);
+
+        // Soft framing border + central observatory puzzle crest
+        ctx.save();
+        const pad = 74;
+        ctx.strokeStyle = 'rgba(160, 130, 66, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, pad, TEX_W - pad * 2, TEX_H - pad * 2);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(pad + 14, pad + 14, TEX_W - (pad + 14) * 2, TEX_H - (pad + 14) * 2);
+
+        // Corner pine hints
+        drawPineBranch(ctx, pad + 20, pad + 20, Math.PI * 0.25, 110);
+        drawPineBranch(ctx, TEX_W - pad - 20, pad + 20, Math.PI * 0.75, 110);
+        drawPineBranch(ctx, pad + 20, TEX_H - pad - 20, -Math.PI * 0.25, 110);
+        drawPineBranch(ctx, TEX_W - pad - 20, TEX_H - pad - 20, -Math.PI * 0.75, 110);
+
+        // Central crest: star circle + puzzle piece + "ADVENT"
+        const cx = TEX_W / 2;
+        const cy = TEX_H / 2 - 20;
+        ctx.strokeStyle = 'rgba(160, 130, 66, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 135, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 152, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawPuzzlePiece(ctx, cx, cy, 86, -0.12, '#fcfaf2');
+        drawFiveStar(ctx, cx, cy - 135, 16, 7, GOLD_LIGHT, GOLD_DARK, 1.6);
+        drawSparkleStar(ctx, cx - 165, cy - 60, 12, GOLD_MAIN);
+        drawSparkleStar(ctx, cx + 165, cy + 50, 12, GOLD_MAIN);
+
+        ctx.fillStyle = GOLD_MAIN;
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 500 38px "Cormorant Garamond", serif';
+        ctx.fillText('Türchen Nr. 1', cx, cy + 215);
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createCardBackTexture() {
+        const { canvas, ctx } = createHiResCardCanvas();
+
+        drawPaperBase(ctx, TEX_W, TEX_H);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(160, 130, 66, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(70, 70, TEX_W - 140, TEX_H - 140);
+
+        const cx = TEX_W / 2;
+        const cy = TEX_H - 220;
+        drawFiveStar(ctx, cx, cy, 24, 10, GOLD_LIGHT, GOLD_DARK, 2);
+        ctx.fillStyle = GOLD_MAIN;
+        ctx.textAlign = 'center';
+        ctx.font = '600 28px "Quicksand", sans-serif';
+        ctx.fillText('STERNWARTE • 1. DEZEMBER', cx, cy + 62);
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createEnvelopeFrontTexture() {
+        const w = 1600;
+        const h = 1180;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        drawWhiteEnvelopeBase(ctx, w, h);
+
+        // Playful golden double border suited for 4:3 horizontal envelope
+        ctx.save();
+        ctx.strokeStyle = 'rgba(160, 130, 66, 0.42)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(48, 48, w - 96, h - 96);
+
+        ctx.setLineDash([14, 10]);
+        ctx.strokeStyle = 'rgba(160, 130, 66, 0.32)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(68, 68, w - 136, h - 136);
+        ctx.setLineDash([]);
+
+        // Cute postage stamp in top right
+        const sx = w - 235;
+        const sy = 104;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = GOLD_MAIN;
+        ctx.lineWidth = 3.2;
+        ctx.fillRect(sx, sy, 126, 150);
+        ctx.strokeRect(sx, sy, 126, 150);
+        ctx.fillStyle = '#faf5e6';
+        ctx.fillRect(sx + 13, sy + 13, 100, 124);
+        drawFiveStar(ctx, sx + 63, sy + 68, 30, 13, GOLD_LIGHT, GOLD_DARK, 2.2);
+        drawSparkleStar(ctx, sx + 28, sy + 32, 9, GOLD_MAIN);
+        drawSparkleStar(ctx, sx + 98, sy + 112, 9, GOLD_MAIN);
+
+        // Subtle postmark wavy lines
+        ctx.strokeStyle = 'rgba(125, 98, 44, 0.38)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(sx - 18, sy + 76, 36, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Main recipient lettering centered on 4:3 white envelope
+        ctx.textAlign = 'center';
+        ctx.fillStyle = GOLD_MAIN;
+        ctx.font = '700 34px "Quicksand", sans-serif';
+        ctx.fillText('1. DEZEMBER', w / 2, h / 2 - 76);
+
+        ctx.fillStyle = GOLD_DARK;
+        ctx.font = '400 132px "Great Vibes", "Cormorant Garamond", cursive';
+        ctx.fillText('Für Julietta', w / 2, h / 2 + 44);
+
+        // Decorative star divider
+        drawFiveStar(ctx, w / 2, h / 2 + 128, 16, 7, GOLD_LIGHT, GOLD_DARK, 1.8);
+        drawSparkleStar(ctx, w / 2 - 80, h / 2 + 128, 11, GOLD_MAIN);
+        drawSparkleStar(ctx, w / 2 + 80, h / 2 + 128, 11, GOLD_MAIN);
+
+        // Bottom corner pine sprigs
+        drawPineBranch(ctx, 94, h - 92, -Math.PI * 0.22, 138);
+        drawPineBranch(ctx, w - 94, h - 92, -Math.PI * 0.78, 138);
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createEnvelopeBackTexture() {
+        const w = 1600;
+        const h = 1180;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        drawWhiteEnvelopeBase(ctx, w, h);
+
+        ctx.save();
+        // Side & bottom fold flaps extending cleanly all the way to outermost envelope corners
+        ctx.strokeStyle = '#7b5f34';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Left & right inner fold triangles (fill only, then stroke only the inner diagonal V-seams)
+        ctx.fillStyle = '#faf9f5';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w * 0.44, h * 0.53);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w * 0.44, h * 0.53);
+        ctx.lineTo(0, h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w, 0);
+        ctx.lineTo(w * 0.56, h * 0.53);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(w, 0);
+        ctx.lineTo(w * 0.56, h * 0.53);
+        ctx.lineTo(w, h);
+        ctx.stroke();
+
+        // Bottom fold overlapping left/right, anchored cleanly at bottom outer corners (0, h) and (w, h)
+        ctx.fillStyle = '#f6f3ec';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w, h);
+        ctx.lineTo(w * 0.62, h * 0.46);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.40, w * 0.38, h * 0.46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w * 0.38, h * 0.46);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.40, w * 0.62, h * 0.46);
+        ctx.lineTo(w, h);
+        ctx.stroke();
+
+        // Subtle pocket-slit shadow at the very top edge
+        const slitGrad = ctx.createLinearGradient(0, 0, 0, 44);
+        slitGrad.addColorStop(0, 'rgba(123, 95, 52, 0.16)');
+        slitGrad.addColorStop(1, 'rgba(123, 95, 52, 0)');
+        ctx.fillStyle = slitGrad;
+        ctx.fillRect(0, 0, w, 44);
+
+        // Subtle drop shadow cast by the closed top flap
+        ctx.fillStyle = 'rgba(123, 95, 52, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, 0);
+        ctx.quadraticCurveTo(w * 0.88, 165, w * 0.59, h * 0.44);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.54, w * 0.41, h * 0.44);
+        ctx.quadraticCurveTo(w * 0.12, 165, 0, 0);
+        ctx.fill();
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createEnvelopeLiningTexture() {
+        const w = 1600;
+        const h = 1180;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        // Rich champagne-gold interior lining so white envelope & cream card both pop!
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#e8d29c');
+        grad.addColorStop(0.5, '#dfc383');
+        grad.addColorStop(1, '#d1b067');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Scattered tiny cream stars and dots
+        ctx.save();
+        for (let i = 0; i < 68; i++) {
+          const sx = 60 + ((i * 227) % (w - 120));
+          const sy = 55 + ((i * 163) % (h - 110));
+          if (i % 3 === 0) {
+            drawFiveStar(ctx, sx, sy, 12, 5.2, 'rgba(255, 252, 240, 0.72)', 'rgba(140, 109, 50, 0.4)', 1.2);
+          } else if (i % 3 === 1) {
+            drawSparkleStar(ctx, sx, sy, 9, 'rgba(255, 252, 240, 0.85)');
+          } else {
+            ctx.fillStyle = 'rgba(255, 252, 240, 0.65)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        return finalizeCrispTexture(canvas);
+      }
+
+      function createParticleTexture(isStar = false) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+
+        if (isStar) {
+          const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+          grad.addColorStop(0, 'rgba(255, 245, 204, 1)');
+          grad.addColorStop(0.35, 'rgba(218, 178, 92, 0.85)');
+          grad.addColorStop(1, 'rgba(218, 178, 92, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(32, 32, 30, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Soft 4-point sparkle cross
+          ctx.fillStyle = 'rgba(255, 250, 232, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(32, 6); ctx.quadraticCurveTo(34, 30, 58, 32);
+          ctx.quadraticCurveTo(34, 34, 32, 58); ctx.quadraticCurveTo(30, 34, 6, 32);
+          ctx.quadraticCurveTo(30, 30, 32, 6);
+          ctx.fill();
+        } else {
+          const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+          grad.addColorStop(0, 'rgba(235, 198, 114, 0.95)');
+          grad.addColorStop(0.45, 'rgba(214, 172, 86, 0.45)');
+          grad.addColorStop(1, 'rgba(214, 172, 86, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(32, 32, 30, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createShadowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+        grad.addColorStop(0, 'rgba(110, 88, 48, 0.24)');
+        grad.addColorStop(0.55, 'rgba(110, 88, 48, 0.09)');
+        grad.addColorStop(1, 'rgba(110, 88, 48, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // =====================================================================
+      // 4. THREE.JS SCENE, CAMERA & LIGHTING
+      // =====================================================================
+      const container = document.getElementById('scene-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 60);
+      camera.position.set(0, 0.08, 7.6);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      // Soft warm studio lighting for playful rounded paper look
+      const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xeadfca, 1.05);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff8ea, 0.72);
+      keyLight.position.set(3.5, 5.2, 6.5);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xf6f0ff, 0.28);
+      fillLight.position.set(-4.5, 1.5, 4.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffe9ba, 0.32);
+      rimLight.position.set(0, 4.0, -5.0);
+      scene.add(rimLight);
+
+      // Floating soft contact shadow below hovered object
+      const shadowGeo = new THREE.PlaneGeometry(3.8, 1.4);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: createShadowTexture(),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.85
+      });
+      const floorShadow = new THREE.Mesh(shadowGeo, shadowMat);
+      floorShadow.rotation.x = -Math.PI / 2;
+      floorShadow.position.set(0, -2.15, 0);
+      scene.add(floorShadow);
+
+      // =====================================================================
+      // 5. BACKGROUND PARTICLES & CELEBRATORY BURST PARTICLES
+      // =====================================================================
+      const dotTex = createParticleTexture(false);
+      const starTex = createParticleTexture(true);
+
+      const AMBIENT_COUNT = 135;
+      const ambPositions = new Float32Array(AMBIENT_COUNT * 3);
+      const ambSpeeds = [];
+      for (let i = 0; i < AMBIENT_COUNT; i++) {
+        ambPositions[i * 3] = (Math.random() - 0.5) * 16;
+        ambPositions[i * 3 + 1] = (Math.random() - 0.5) * 10.5;
+        ambPositions[i * 3 + 2] = -5.6 + Math.random() * 4.2; // Strictly behind card/envelope (z <= -1.4)
+        ambSpeeds.push({
+          vx: (Math.random() - 0.5) * 0.14,
+          vy: 0.08 + Math.random() * 0.16,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      const ambGeo = new THREE.BufferGeometry();
+      ambGeo.setAttribute('position', new THREE.BufferAttribute(ambPositions, 3));
+      const ambMat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: dotTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false
+      });
+      const ambientDots = new THREE.Points(ambGeo, ambMat);
+      ambientDots.renderOrder = -1;
+      scene.add(ambientDots);
+
+      // Secondary layer of twinkling star sprites (strictly behind card/envelope)
+      const STAR_COUNT = 42;
+      const starPositions = new Float32Array(STAR_COUNT * 3);
+      const starPhases = [];
+      for (let i = 0; i < STAR_COUNT; i++) {
+        starPositions[i * 3] = (Math.random() - 0.5) * 14;
+        starPositions[i * 3 + 1] = (Math.random() - 0.5) * 9.0;
+        starPositions[i * 3 + 2] = -4.9 + Math.random() * 3.4; // Strictly behind card/envelope (z <= -1.5)
+        starPhases.push(Math.random() * Math.PI * 2);
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 0.34,
+        map: starTex,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false
+      });
+      const ambientStars = new THREE.Points(starGeo, starMat);
+      ambientStars.renderOrder = -1;
+      scene.add(ambientStars);
+
+      // Celebratory burst particles (halo strictly behind envelope/card)
+      const burstPool = [];
+      const BURST_COUNT = 55;
+      const burstPositions = new Float32Array(BURST_COUNT * 3);
+      for (let i = 0; i < BURST_COUNT; i++) {
+        burstPositions[i * 3] = 0;
+        burstPositions[i * 3 + 1] = -999;
+        burstPositions[i * 3 + 2] = -1.5;
+        burstPool.push({ active: false, x: 0, y: -999, z: -1.5, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 });
+      }
+      const burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPositions, 3));
+      const burstMat = new THREE.PointsMaterial({
+        size: 0.36,
+        map: starTex,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      });
+      const burstPoints = new THREE.Points(burstGeo, burstMat);
+      burstPoints.renderOrder = -1;
+      scene.add(burstPoints);
+
+      function triggerBurst(origin, count = 32, speed = 2.6) {
+        let spawned = 0;
+        for (let i = 0; i < BURST_COUNT && spawned < count; i++) {
+          const p = burstPool[i];
+          if (!p.active) {
+            p.active = true;
+            p.x = origin.x + (Math.random() - 0.5) * 0.25;
+            p.y = origin.y + (Math.random() - 0.5) * 0.25;
+            p.z = Math.min(origin.z, -1.05) - Math.random() * 0.45;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = (Math.random() - 0.25) * Math.PI;
+            const spd = speed * (0.45 + Math.random() * 0.75);
+            p.vx = Math.cos(theta) * Math.cos(phi) * spd;
+            p.vy = Math.sin(phi) * spd + 0.7;
+            p.vz = -Math.abs(Math.sin(theta) * Math.cos(phi) * spd * 0.45);
+            p.life = 0;
+            p.maxLife = 0.75 + Math.random() * 0.65;
+            spawned++;
+          }
+        }
+      }
+
+      // =====================================================================
+      // 6. BUILD 3D BIFOLD CARD & 3D ROUNDED ENVELOPE
+      // =====================================================================
+      const paperMat = new THREE.MeshStandardMaterial({
+        color: 0xfbf7ec,
+        roughness: 0.68,
+        metalness: 0.03
+      });
+      const envPaperMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.58,
+        metalness: 0.02
+      });
+      const envFlapMat = new THREE.MeshStandardMaterial({
+        color: 0xf7f5ee,
+        roughness: 0.62,
+        metalness: 0.02
+      });
+      const goldTrimMat = new THREE.MeshStandardMaterial({
+        color: 0xd1b36b,
+        roughness: 0.35,
+        metalness: 0.45
+      });
+
+      // --- Textures (built once after fonts are ready) ---
+      const texCardFront = createCardFrontTexture();
+      const texCardInsideRight = createCardInsideRightTexture();
+      const texCardInsideLeft = createCardInsideLeftTexture();
+      const texCardBack = createCardBackTexture();
+      const texEnvFront = createEnvelopeFrontTexture();
+      const texEnvBack = createEnvelopeBackTexture();
+      const texEnvLining = createEnvelopeLiningTexture();
+
+      // Lambert materials prevent directional specular glare from washing out text
+      const frontArtworkMat = new THREE.MeshLambertMaterial({ map: texCardFront });
+      const insideRightMat = new THREE.MeshLambertMaterial({ map: texCardInsideRight });
+      const insideLeftMat = new THREE.MeshLambertMaterial({ map: texCardInsideLeft });
+      const backCoverMat = new THREE.MeshLambertMaterial({ map: texCardBack });
+      const envFrontArtMat = new THREE.MeshLambertMaterial({ map: texEnvFront });
+      const envBackArtMat = new THREE.MeshLambertMaterial({ map: texEnvBack });
+      const envLiningMat = new THREE.MeshLambertMaterial({ map: texEnvLining });
+
+      // --- Card Assembly ---
+      const cardRoot = new THREE.Group();
+      const cardPagesCenter = new THREE.Group();
+      cardRoot.add(cardPagesCenter);
+
+      const leafHalfZ = CARD_LEAF_DEPTH / 2 + CARD_BEVEL;
+      const leafOffsetZ = leafHalfZ + 0.004; // Leaves cleanly separated on either side of hinge
+
+      // Shared leaf slab geometry (centered at x=0 for back leaf)
+      const leafSlabGeo = new THREE.ExtrudeGeometry(
+        createRoundedRectShape(CARD_W, CARD_H, CARD_R, true),
+        {
+          depth: CARD_LEAF_DEPTH,
+          bevelEnabled: true,
+          bevelThickness: CARD_BEVEL,
+          bevelSize: CARD_BEVEL,
+          bevelSegments: 4,
+          curveSegments: 14
+        }
+      );
+      leafSlabGeo.center();
+
+      const decalGeo = createNormalizedRoundedPlane(CARD_W - 0.015, CARD_H - 0.015, CARD_R - 0.01, true);
+
+      // 1) Back / Right Leaf (Stationary inside right page)
+      const backLeafGroup = new THREE.Group();
+      backLeafGroup.position.set(0, 0, -leafOffsetZ);
+      const backSlab = new THREE.Mesh(leafSlabGeo, paperMat);
+      backLeafGroup.add(backSlab);
+      addOutlineMesh(backLeafGroup, leafSlabGeo, new THREE.Vector3(1.015, 1.011, 1.14));
+
+      const insideRightFace = new THREE.Mesh(decalGeo, insideRightMat);
+      insideRightFace.position.z = leafHalfZ + 0.002;
+      backLeafGroup.add(insideRightFace);
+
+      const backCoverFace = new THREE.Mesh(decalGeo, backCoverMat);
+      backCoverFace.rotation.y = Math.PI;
+      backCoverFace.position.z = -leafHalfZ - 0.002;
+      backLeafGroup.add(backCoverFace);
+
+      cardPagesCenter.add(backLeafGroup);
+
+      // 2) Front / Left Leaf (Pivots open around left spine at x = -CARD_W / 2)
+      const frontCoverPivot = new THREE.Group();
+      frontCoverPivot.position.set(-CARD_W / 2, 0, leafOffsetZ);
+
+      const frontLeafGroup = new THREE.Group();
+      frontLeafGroup.position.set(CARD_W / 2, 0, 0);
+      const frontSlab = new THREE.Mesh(leafSlabGeo, paperMat);
+      frontLeafGroup.add(frontSlab);
+      addOutlineMesh(frontLeafGroup, leafSlabGeo, new THREE.Vector3(1.015, 1.011, 1.14));
+
+      const frontCoverFace = new THREE.Mesh(decalGeo, frontArtworkMat);
+      frontCoverFace.position.z = leafHalfZ + 0.002;
+      frontLeafGroup.add(frontCoverFace);
+
+      const insideLeftFace = new THREE.Mesh(decalGeo, insideLeftMat);
+      insideLeftFace.rotation.y = Math.PI;
+      insideLeftFace.position.z = -leafHalfZ - 0.002;
+      frontLeafGroup.add(insideLeftFace);
+
+      frontCoverPivot.add(frontLeafGroup);
+      cardPagesCenter.add(frontCoverPivot);
+
+      // 3) Soft rounded spine bridge along left edge
+      const spineGeo = new THREE.CylinderGeometry(leafOffsetZ * 0.92, leafOffsetZ * 0.92, CARD_H - CARD_R * 1.4, 16);
+      const spineMesh = new THREE.Mesh(spineGeo, paperMat);
+      spineMesh.position.set(-CARD_W / 2 - 0.002, 0, 0);
+      cardPagesCenter.add(spineMesh);
+
+      // --- Envelope Assembly ---
+      // Local space: Front (+Z) shows "Für Julietta" + stamp; Back (-Z) shows hinged flap + wax seal.
+      const envelopeGroup = new THREE.Group();
+
+      const envFrontGeo = new THREE.ExtrudeGeometry(
+        createRoundedRectShape(ENV_W, ENV_H, ENV_R, true),
+        {
+          depth: ENV_WALL,
+          bevelEnabled: true,
+          bevelThickness: 0.012,
+          bevelSize: 0.012,
+          bevelSegments: 4,
+          curveSegments: 14
+        }
+      );
+      envFrontGeo.center();
+
+      // Front panel (+Z)
+      const envFrontPanel = new THREE.Mesh(envFrontGeo, envPaperMat);
+      envFrontPanel.position.z = ENV_CAVITY / 2 + ENV_WALL / 2 + 0.012;
+      envelopeGroup.add(envFrontPanel);
+      addOutlineMesh(envelopeGroup, envFrontGeo, new THREE.Vector3(1.016, 1.012, 1.25), envFrontPanel.position.z);
+
+      const envFrontDecalGeo = createNormalizedRoundedPlane(ENV_W - 0.02, ENV_H - 0.02, ENV_R - 0.015, true);
+      const envFrontDecal = new THREE.Mesh(envFrontDecalGeo, envFrontArtMat);
+      envFrontDecal.position.z = envFrontPanel.position.z + ENV_WALL / 2 + 0.0135;
+      envelopeGroup.add(envFrontDecal);
+
+      // Golden starry lining inside the pocket (facing -Z, visible behind card when flap opens)
+      const envPocketLining = new THREE.Mesh(envFrontDecalGeo, envLiningMat);
+      envPocketLining.rotation.y = Math.PI;
+      envPocketLining.position.z = envFrontPanel.position.z - ENV_WALL / 2 - 0.0135;
+      envelopeGroup.add(envPocketLining);
+
+      // Back panel (-Z) with crisp comic V-fold & seam contours
+      const envBackPanel = new THREE.Mesh(envFrontGeo, envPaperMat);
+      envBackPanel.position.z = -(ENV_CAVITY / 2 + ENV_WALL / 2 + 0.012);
+      envelopeGroup.add(envBackPanel);
+      addOutlineMesh(envelopeGroup, envFrontGeo, new THREE.Vector3(1.016, 1.012, 1.25), envBackPanel.position.z);
+
+      const envBackDecal = new THREE.Mesh(envFrontDecalGeo, envBackArtMat);
+      envBackDecal.rotation.y = Math.PI;
+      envBackDecal.position.z = envBackPanel.position.z - ENV_WALL / 2 - 0.0135;
+      envelopeGroup.add(envBackDecal);
+
+      // U-shaped gusset walls sealing left, right, and bottom of envelope pocket
+      const sideWallGeo = new THREE.BoxGeometry(0.055, ENV_H - ENV_R * 0.8, ENV_CAVITY + ENV_WALL * 1.6);
+      const leftWall = new THREE.Mesh(sideWallGeo, envPaperMat);
+      leftWall.position.set(-ENV_W / 2 + 0.022, -0.02, 0);
+      envelopeGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(sideWallGeo, envPaperMat);
+      rightWall.position.set(ENV_W / 2 - 0.022, -0.02, 0);
+      envelopeGroup.add(rightWall);
+
+      const bottomWallGeo = new THREE.BoxGeometry(ENV_W - ENV_R * 0.7, 0.06, ENV_CAVITY + ENV_WALL * 1.6);
+      const bottomWall = new THREE.Mesh(bottomWallGeo, envPaperMat);
+      bottomWall.position.set(0, -ENV_H / 2 + 0.025, 0);
+      envelopeGroup.add(bottomWall);
+
+      // Hinged Top Flap on Back (-Z)
+      const flapPivot = new THREE.Group();
+      flapPivot.position.set(0, ENV_H / 2 - 0.02, envBackPanel.position.z - ENV_WALL / 2 - 0.024);
+
+      const flapShape = new THREE.Shape();
+      const fw = ENV_W / 2 - 0.03;
+      const fh = 1.32;
+      flapShape.moveTo(-fw, 0);
+      flapShape.lineTo(fw, 0);
+      flapShape.quadraticCurveTo(fw * 0.96, -0.22, 0.34, -fh + 0.22);
+      flapShape.quadraticCurveTo(0, -fh - 0.06, -0.34, -fh + 0.22);
+      flapShape.quadraticCurveTo(-fw * 0.96, -0.22, -fw, 0);
+
+      const flapGeo = new THREE.ExtrudeGeometry(flapShape, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.008,
+        bevelSegments: 3
+      });
+      // Align flap back face cleanly
+      const flapMesh = new THREE.Mesh(flapGeo, envFlapMat);
+      flapMesh.position.z = -0.024;
+      flapPivot.add(flapMesh);
+      addOutlineMesh(flapPivot, flapGeo, new THREE.Vector3(1.016, 1.016, 1.35), -0.024);
+
+      // Inner golden starry lining on +Z face of top flap (revealed when flap opens!)
+      const flapLiningGeo = new THREE.ShapeGeometry(flapShape, 16);
+      const fPos = flapLiningGeo.attributes.position;
+      const fUvs = flapLiningGeo.attributes.uv;
+      for (let i = 0; i < fPos.count; i++) {
+        fUvs.setXY(i, (fPos.getX(i) + fw) / (fw * 2), (fPos.getY(i) + fh) / fh);
+      }
+      fUvs.needsUpdate = true;
+      const flapLiningMesh = new THREE.Mesh(flapLiningGeo, envLiningMat);
+      flapLiningMesh.position.z = 0.002;
+      flapPivot.add(flapLiningMesh);
+
+      // Crisp comic ink contour lines on both faces of the triangular flap
+      const flapPts = flapShape.getPoints(28).map((p) => new THREE.Vector3(p.x, p.y, 0));
+      const flapLineGeo = new THREE.BufferGeometry().setFromPoints(flapPts);
+      const flapLineMat = new THREE.LineBasicMaterial({ color: 0x7b5f34 });
+      const flapOuterLine = new THREE.LineLoop(flapLineGeo, flapLineMat);
+      flapOuterLine.position.z = -0.034;
+      flapPivot.add(flapOuterLine);
+      const flapInnerLine = new THREE.LineLoop(flapLineGeo, flapLineMat);
+      flapInnerLine.position.z = 0.0035;
+      flapPivot.add(flapInnerLine);
+
+      envelopeGroup.add(flapPivot);
+
+      // Wax Seal on Back (-Z) over the flap tip
+      const sealGroup = new THREE.Group();
+      sealGroup.position.set(0, ENV_H / 2 - fh + 0.14, flapPivot.position.z - 0.055);
+
+      const sealBodyGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.055, 24);
+      const sealMat = new THREE.MeshStandardMaterial({
+        color: 0xc89a42,
+        roughness: 0.36,
+        metalness: 0.38
+      });
+      const sealBody = new THREE.Mesh(sealBodyGeo, sealMat);
+      sealBody.rotation.x = Math.PI / 2;
+      sealGroup.add(sealBody);
+      addOutlineMesh(sealGroup, sealBodyGeo, new THREE.Vector3(1.06, 1.15, 1.06));
+      sealGroup.children[sealGroup.children.length - 1].rotation.x = Math.PI / 2;
+
+      // Embossed star on wax seal
+      const starSealShape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 0.135 : 0.06;
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        if (i === 0) starSealShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else starSealShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      starSealShape.closePath();
+      const starSealGeo = new THREE.ExtrudeGeometry(starSealShape, {
+        depth: 0.018,
+        bevelEnabled: true,
+        bevelThickness: 0.005,
+        bevelSize: 0.005,
+        bevelSegments: 2
+      });
+      const starSealMesh = new THREE.Mesh(starSealGeo, new THREE.MeshStandardMaterial({
+        color: 0xf0d285,
+        roughness: 0.3,
+        metalness: 0.45
+      }));
+      starSealMesh.position.z = -0.042;
+      starSealMesh.rotation.y = Math.PI;
+      sealGroup.add(starSealMesh);
+
+      envelopeGroup.add(sealGroup);
+      scene.add(envelopeGroup);
+
+      // Put card cleanly inside the envelope pocket initially
+      // When envelope flips 180 deg around Y to show its back, card inside has rotation.y = Math.PI
+      // relative to envelopeGroup so its Front Cover faces world +Z (the viewer)!
+      function resetToStart() {
+        state = STATES.ENVELOPE_FLOAT;
+        stateTime = 0;
+        pullProgress = 0;
+        pullVelocity = 0;
+        isDraggingCard = false;
+
+        if (cardRoot.parent !== envelopeGroup) {
+          envelopeGroup.add(cardRoot);
+        }
+        cardRoot.visible = false;
+        cardRoot.position.set(0, -0.18, 0);
+        cardRoot.rotation.set(0, Math.PI, 0);
+        cardRoot.scale.setScalar(0.72);
+
+        cardPagesCenter.position.set(0, 0, 0);
+        frontCoverPivot.rotation.set(0, 0, 0);
+
+        envelopeGroup.visible = true;
+        envelopeGroup.position.set(0, 0, 0);
+        envelopeGroup.rotation.set(0, 0, 0);
+        envelopeGroup.scale.setScalar(1);
+
+        flapPivot.rotation.set(0, 0, 0);
+        sealGroup.visible = true;
+        sealGroup.position.set(0, ENV_H / 2 - fh + 0.14, flapPivot.position.z - 0.055);
+        sealGroup.rotation.set(0, 0, 0);
+        sealGroup.scale.setScalar(1);
+
+        updateUI();
+      }
+
+      // =====================================================================
+      // 7. STATE MACHINE & RESPONSIVE FRAMING
+      // =====================================================================
+      const STATES = {
+        ENVELOPE_FLOAT: 'ENVELOPE_FLOAT',
+        ENVELOPE_OPENING: 'ENVELOPE_OPENING',
+        CARD_PEEKING: 'CARD_PEEKING',
+        CARD_SPIN_IN: 'CARD_SPIN_IN',
+        CARD_FRONT_FLOAT: 'CARD_FRONT_FLOAT',
+        CARD_OPENING: 'CARD_OPENING',
+        CARD_OPEN: 'CARD_OPEN'
+      };
+
+      let state = STATES.ENVELOPE_FLOAT;
+      let stateTime = 0;
+      let pullProgress = 0;
+      let pullVelocity = 0;
+      let spinStartPos = new THREE.Vector3();
+      let spinStartRotY = 0;
+      let spinStartScale = 0.72;
+      let sealBurstDone = false;
+
+      // Pointer & raycaster state
+      const pointer = new THREE.Vector2(0, 0);
+      const smoothPointer = new THREE.Vector2(0, 0);
+      const raycaster = new THREE.Raycaster();
+      let isPointerDown = false;
+      let isDraggingCard = false;
+      let downY = 0;
+      let downX = 0;
+      let lastPointerY = 0;
+      let lastMoveTime = 0;
+      let startPullAtDown = 0;
+
+      // UI elements
+      const hintPill = document.getElementById('hint-pill');
+      const hintText = hintPill.querySelector('.hint-text');
+      const hintArrow = hintPill.querySelector('.hint-arrow');
+      const swipeGuide = document.getElementById('swipe-guide');
+      const gateOverlay = document.getElementById('gate-overlay');
+      const gateCard = document.getElementById('gate-card');
+      const gateForm = document.getElementById('gate-form');
+      const gateInput = document.getElementById('gate-input');
+      const gateError = document.getElementById('gate-error');
+
+      const EXPECTED_SHA256 = '31f1f7861b67dad14f693d59aee6d3bbd0aa91e6f8fdd9245ff65875cff146da';
+      let isUnlocked = false;
+
+      async function verifyPassword(val) {
+        if (window.crypto && window.crypto.subtle) {
+          const encoded = new TextEncoder().encode(val);
+          const buf = await window.crypto.subtle.digest('SHA-256', encoded);
+          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          return hex === EXPECTED_SHA256;
+        }
+        return btoa(unescape(encodeURIComponent(val))) === 'TGF1cmluSXN0RGVyQmVzdGUxMjM=';
+      }
+
+      gateForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isUnlocked) return;
+        const ok = await verifyPassword(gateInput.value);
+        if (ok) {
+          isUnlocked = true;
+          gateError.classList.remove('visible');
+          gateOverlay.classList.add('unlocked');
+          container.classList.remove('locked');
+          updateUI();
+          triggerBurst(new THREE.Vector3(0, 0.2, -1.1), 28, 2.4);
+          setTimeout(() => {
+            gateOverlay.hidden = true;
+          }, 440);
+        } else {
+          gateError.classList.add('visible');
+          gateCard.classList.remove('shake');
+          void gateCard.offsetWidth;
+          gateCard.classList.add('shake');
+          gateInput.select();
+        }
+      });
+
+      gateInput.addEventListener('input', () => {
+        gateError.classList.remove('visible');
+      });
+
+      function updateUI() {
+        container.classList.remove('is-clickable', 'is-dragging');
+        hintPill.classList.remove('visible', 'bounce');
+        hintArrow.hidden = true;
+        swipeGuide.classList.remove('visible');
+
+        if (!isUnlocked) return;
+
+        if (state === STATES.ENVELOPE_FLOAT) {
+          container.classList.add('is-clickable');
+          hintText.textContent = 'Klicke auf den Umschlag';
+          hintPill.classList.add('visible');
+        } else if (state === STATES.CARD_PEEKING) {
+          container.classList.add(isDraggingCard ? 'is-dragging' : 'is-clickable');
+          hintText.textContent = 'Ziehe die Karte nach oben heraus';
+          hintArrow.hidden = false;
+          hintPill.classList.add('visible', 'bounce');
+          swipeGuide.classList.add('visible');
+        } else if (state === STATES.CARD_FRONT_FLOAT) {
+          container.classList.add('is-clickable');
+          hintText.textContent = 'Klicke auf die Karte zum Öffnen';
+          hintPill.classList.add('visible');
+        }
+      }
+
+      // Compute responsive camera Z distance so closed & open spreads fit comfortably
+      function getTargetCameraZ() {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+        const tanHalfV = Math.tan(vFovRad / 2);
+
+        if (state === STATES.CARD_OPEN || state === STATES.CARD_OPENING) {
+          // Comfortable open-card zoom (~10% further back for balanced overview + crisp reading)
+          const neededW = 4.65;
+          const neededH = 3.45;
+          const zForH = (neededH / 2) / tanHalfV;
+          const zForW = (neededW / 2) / (tanHalfV * aspect);
+          return Math.max(5.35, zForH, zForW);
+        }
+
+        // Closed card or 4:3 envelope
+        const neededW = 3.95;
+        const neededH = 3.95;
+        const zForH = (neededH / 2) / tanHalfV;
+        const zForW = (neededW / 2) / (tanHalfV * aspect);
+        return Math.max(6.7, zForH, zForW);
+      }
+
+      // =====================================================================
+      // 8. INTERACTION HANDLERS
+      // =====================================================================
+      function updateNormalizedPointer(clientX, clientY) {
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      }
+
+      function hitTest(targetObj) {
+        raycaster.setFromCamera(pointer, camera);
+        return raycaster.intersectObject(targetObj, true).length > 0;
+      }
+
+      function startCardSpinOut() {
+        // Compute current card world transform before detaching from envelopeGroup
+        cardRoot.updateWorldMatrix(true, false);
+        const worldPos = new THREE.Vector3();
+        const worldQuat = new THREE.Quaternion();
+        const worldScale = new THREE.Vector3();
+        cardRoot.matrixWorld.decompose(worldPos, worldQuat, worldScale);
+
+        scene.add(cardRoot);
+        cardRoot.position.copy(worldPos);
+        cardRoot.quaternion.copy(worldQuat);
+        cardRoot.scale.copy(worldScale);
+
+        spinStartPos.copy(worldPos);
+        const euler = new THREE.Euler().setFromQuaternion(worldQuat, 'YXZ');
+        spinStartRotY = euler.y;
+        spinStartScale = worldScale.x;
+
+        state = STATES.CARD_SPIN_IN;
+        stateTime = 0;
+        isDraggingCard = false;
+        updateUI();
+        triggerBurst(new THREE.Vector3(worldPos.x, worldPos.y + 0.4, worldPos.z + 0.3), 38, 3.1);
+      }
+
+      function openEnvelopeAction() {
+        if (!isUnlocked || state !== STATES.ENVELOPE_FLOAT) return;
+        state = STATES.ENVELOPE_OPENING;
+        stateTime = 0;
+        sealBurstDone = false;
+        updateUI();
+      }
+
+      function openCardAction() {
+        if (state !== STATES.CARD_FRONT_FLOAT) return;
+        state = STATES.CARD_OPENING;
+        stateTime = 0;
+        updateUI();
+        triggerBurst(new THREE.Vector3(0, 0.2, 0.5), 26, 2.2);
+      }
+
+      container.addEventListener('pointerdown', (e) => {
+        updateNormalizedPointer(e.clientX, e.clientY);
+        isPointerDown = true;
+        downX = e.clientX;
+        downY = e.clientY;
+        lastPointerY = e.clientY;
+        lastMoveTime = performance.now();
+
+        if (state === STATES.CARD_PEEKING) {
+          isDraggingCard = true;
+          startPullAtDown = pullProgress;
+          pullVelocity = 0;
+          container.setPointerCapture(e.pointerId);
+          updateUI();
+        }
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        updateNormalizedPointer(e.clientX, e.clientY);
+
+        if (state === STATES.CARD_PEEKING && isDraggingCard) {
+          const dy = downY - e.clientY; // Positive when dragging UP
+          const now = performance.now();
+          const dtMs = Math.max(8, now - lastMoveTime);
+          pullVelocity = ((lastPointerY - e.clientY) / dtMs) * 16;
+          lastPointerY = e.clientY;
+          lastMoveTime = now;
+
+          const dragRangePx = Math.min(200, window.innerHeight * 0.26);
+          pullProgress = clamp(startPullAtDown + dy / dragRangePx, 0, 1.08);
+
+          if (pullProgress >= 0.72) {
+            isPointerDown = false;
+            startCardSpinOut();
+          }
+        }
+      });
+
+      container.addEventListener('pointerup', (e) => {
+        updateNormalizedPointer(e.clientX, e.clientY);
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        const wasTap = dist < 12;
+
+        if (state === STATES.ENVELOPE_FLOAT && wasTap) {
+          if (hitTest(envelopeGroup)) {
+            openEnvelopeAction();
+          }
+        } else if (state === STATES.CARD_PEEKING && isDraggingCard) {
+          isDraggingCard = false;
+          if (pullProgress >= 0.36 || pullVelocity > 4.5) {
+            startCardSpinOut();
+          } else {
+            updateUI();
+          }
+        } else if (state === STATES.CARD_FRONT_FLOAT && wasTap) {
+          if (hitTest(cardRoot)) {
+            openCardAction();
+          }
+        }
+        isPointerDown = false;
+      });
+
+      container.addEventListener('pointercancel', () => {
+        isPointerDown = false;
+        isDraggingCard = false;
+      });
+
+      // Allow mouse wheel upward scroll as an effortless alternative during CARD_PEEKING
+      container.addEventListener('wheel', (e) => {
+        if (state === STATES.CARD_PEEKING && Math.abs(e.deltaY) > 6) {
+          pullProgress = clamp(pullProgress + (e.deltaY < 0 ? 0.16 : -0.1), 0, 1);
+          if (pullProgress >= 0.52) {
+            startCardSpinOut();
+          }
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =====================================================================
+      // 9. ANIMATION LOOP (PRE-WARMED SHADERS & TEXTURES)
+      // =====================================================================
+      resetToStart();
+      camera.position.z = getTargetCameraZ();
+      camera.lookAt(0, 0.02, 0);
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      container.classList.add('ready');
+
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        stateTime += dt;
+        const globalT = now * 0.001;
+
+        smoothPointer.x = damp(smoothPointer.x, pointer.x, 7, dt);
+        smoothPointer.y = damp(smoothPointer.y, pointer.y, 7, dt);
+
+        // Camera responsive framing + subtle mouse parallax
+        const targetCamZ = getTargetCameraZ();
+        camera.position.z = damp(camera.position.z, targetCamZ, 5.5, dt);
+        const parallaxAmt = state === STATES.CARD_OPEN ? 0.07 : 0.18;
+        camera.position.x = damp(camera.position.x, smoothPointer.x * parallaxAmt, 5, dt);
+        camera.position.y = damp(camera.position.y, 0.05 + smoothPointer.y * parallaxAmt * 0.7, 5, dt);
+        camera.lookAt(0, 0.02, 0);
+
+        // Update ambient floating particles
+        const ambArr = ambGeo.attributes.position.array;
+        for (let i = 0; i < AMBIENT_COUNT; i++) {
+          const sp = ambSpeeds[i];
+          ambArr[i * 3] += (sp.vx + Math.sin(globalT * 0.7 + sp.phase) * 0.06) * dt;
+          ambArr[i * 3 + 1] += sp.vy * dt;
+          if (ambArr[i * 3 + 1] > 5.25) {
+            ambArr[i * 3 + 1] = -5.25;
+            ambArr[i * 3] = (Math.random() - 0.5) * 16;
+          }
+        }
+        ambGeo.attributes.position.needsUpdate = true;
+        ambientStars.rotation.z = Math.sin(globalT * 0.15) * 0.04;
+        starMat.opacity = 0.62 + Math.sin(globalT * 2.1) * 0.18;
+
+        // Update celebratory burst particles
+        const bArr = burstGeo.attributes.position.array;
+        let anyBurstActive = false;
+        for (let i = 0; i < BURST_COUNT; i++) {
+          const p = burstPool[i];
+          if (p.active) {
+            anyBurstActive = true;
+            p.life += dt;
+            if (p.life >= p.maxLife) {
+              p.active = false;
+              bArr[i * 3 + 1] = -999;
+            } else {
+              p.vy -= 2.4 * dt;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.z = Math.min(p.z + p.vz * dt, -0.95);
+              bArr[i * 3] = p.x;
+              bArr[i * 3 + 1] = p.y;
+              bArr[i * 3 + 2] = p.z;
+            }
+          }
+        }
+        if (anyBurstActive) burstGeo.attributes.position.needsUpdate = true;
+
+        // State-specific 3D animations
+        if (state === STATES.ENVELOPE_FLOAT) {
+          envelopeGroup.position.y = Math.sin(globalT * 1.9) * 0.11;
+          envelopeGroup.rotation.y = damp(envelopeGroup.rotation.y, smoothPointer.x * 0.18, 6, dt);
+          envelopeGroup.rotation.x = damp(envelopeGroup.rotation.x, -smoothPointer.y * 0.12, 6, dt);
+          envelopeGroup.rotation.z = Math.sin(globalT * 1.3) * 0.022;
+          floorShadow.scale.set(1 - envelopeGroup.position.y * 0.18, 1, 1);
+          floorShadow.material.opacity = 0.78 - envelopeGroup.position.y * 0.25;
+
+        } else if (state === STATES.ENVELOPE_OPENING) {
+          // 0.00 - 0.65s: flip 180 deg to show back + wax seal
+          // 0.55 - 0.90s: wax seal pops off with sparkles
+          // 0.75 - 1.35s: flap opens +168 deg
+          // 1.10 - 1.55s: card peeks out top
+          const flipT = easeInOutCubic(stateTime / 0.65);
+          envelopeGroup.rotation.y = lerp(0, Math.PI, flipT);
+          envelopeGroup.rotation.x = damp(envelopeGroup.rotation.x, 0, 8, dt);
+          envelopeGroup.rotation.z = damp(envelopeGroup.rotation.z, 0, 8, dt);
+          envelopeGroup.position.y = Math.sin(flipT * Math.PI) * 0.16 - 0.12 * flipT;
+
+          if (stateTime >= 0.55) {
+            if (!sealBurstDone) {
+              sealBurstDone = true;
+              triggerBurst(new THREE.Vector3(0, 0.0, 0.28), 28, 2.5);
+            }
+            const sealT = clamp((stateTime - 0.55) / 0.35, 0, 1);
+            sealGroup.position.z = flapPivot.position.z - 0.055 - sealT * 0.75;
+            sealGroup.position.y = ENV_H / 2 - fh + 0.14 + Math.sin(sealT * Math.PI) * 0.35 - sealT * 0.45;
+            sealGroup.rotation.x = sealT * 3.5;
+            sealGroup.scale.setScalar(Math.max(0.001, 1 - sealT));
+            if (sealT >= 1) sealGroup.visible = false;
+          }
+
+          if (stateTime >= 0.72) {
+            const flapT = easeOutBack((stateTime - 0.72) / 0.62, 1.15);
+            flapPivot.rotation.x = lerp(0, Math.PI * 0.94, flapT);
+          }
+
+          if (stateTime >= 0.78) {
+            // Unhide while still tucked deep inside the pocket behind the back wall
+            cardRoot.visible = true;
+          }
+
+          if (stateTime >= 0.94) {
+            const peekT = easeOutBack((stateTime - 0.94) / 0.56, 1.05);
+            cardRoot.position.y = lerp(-0.18, 0.56, peekT);
+          }
+
+          if (stateTime >= 1.55) {
+            state = STATES.CARD_PEEKING;
+            stateTime = 0;
+            updateUI();
+          }
+
+        } else if (state === STATES.CARD_PEEKING) {
+          if (!isDraggingCard) {
+            pullProgress = damp(pullProgress, 0, 10, dt);
+          }
+          // Gentle floating while waiting for upward swipe
+          envelopeGroup.position.y = -0.18 + Math.sin(globalT * 1.8) * 0.045 - pullProgress * 0.25;
+          envelopeGroup.rotation.y = damp(envelopeGroup.rotation.y, Math.PI + smoothPointer.x * 0.08, 6, dt);
+          envelopeGroup.rotation.x = damp(envelopeGroup.rotation.x, smoothPointer.y * 0.06, 6, dt);
+          cardRoot.position.y = lerp(0.56, 2.75, pullProgress);
+
+        } else if (state === STATES.CARD_SPIN_IN) {
+          // Envelope sinks gently away while card spins fast (720 deg!) to center
+          const envFadeT = easeInOutCubic(stateTime / 0.75);
+          envelopeGroup.position.y = lerp(-0.3, -4.8, envFadeT);
+          envelopeGroup.rotation.x = envFadeT * 0.35;
+          envelopeGroup.scale.setScalar(Math.max(0.001, 1 - envFadeT * 0.6));
+          if (envFadeT >= 1) envelopeGroup.visible = false;
+
+          const spinDur = 1.05;
+          const t = clamp(stateTime / spinDur, 0, 1);
+          const posT = easeOutBack(t, 0.9);
+          const rotT = easeOutCubic(t);
+
+          cardRoot.position.x = lerp(spinStartPos.x, 0, posT);
+          cardRoot.position.y = lerp(spinStartPos.y, 0.06, posT) + Math.sin(t * Math.PI) * 0.35;
+          cardRoot.position.z = lerp(spinStartPos.z, 0, posT) + Math.sin(t * Math.PI) * 0.55;
+          cardRoot.scale.setScalar(lerp(spinStartScale, 1.0, easeOutCubic(t)));
+
+          // Fast playful 720-degree Y spin ending cleanly facing front (0 mod 2PI)
+          const targetRotY = Math.PI * 4;
+          cardRoot.rotation.set(
+            Math.sin(t * Math.PI) * 0.14,
+            lerp(spinStartRotY, targetRotY, rotT),
+            Math.sin(t * Math.PI * 2) * 0.08
+          );
+
+          if (t >= 1) {
+            cardRoot.rotation.set(0, 0, 0);
+            state = STATES.CARD_FRONT_FLOAT;
+            stateTime = 0;
+            updateUI();
+          }
+
+        } else if (state === STATES.CARD_FRONT_FLOAT) {
+          // Card hovers smoothly up & down in front of the user until clicked
+          cardRoot.position.y = Math.sin(globalT * 2.0) * 0.13;
+          cardRoot.position.x = damp(cardRoot.position.x, 0, 8, dt);
+          cardRoot.position.z = damp(cardRoot.position.z, 0, 8, dt);
+          cardRoot.rotation.y = damp(cardRoot.rotation.y, smoothPointer.x * 0.22, 6, dt);
+          cardRoot.rotation.x = damp(cardRoot.rotation.x, -smoothPointer.y * 0.14, 6, dt);
+          cardRoot.rotation.z = Math.sin(globalT * 1.4) * 0.025;
+
+          floorShadow.scale.set(0.88 - cardRoot.position.y * 0.15, 0.9, 1);
+          floorShadow.material.opacity = 0.72 - cardRoot.position.y * 0.22;
+
+        } else if (state === STATES.CARD_OPENING) {
+          const openDur = 0.85;
+          const t = clamp(stateTime / openDur, 0, 1);
+          const e = easeOutBack(t, 0.85);
+
+          cardRoot.position.y = damp(cardRoot.position.y, 0.04, 8, dt);
+          cardRoot.rotation.y = damp(cardRoot.rotation.y, 0, 8, dt);
+          cardRoot.rotation.x = damp(cardRoot.rotation.x, 0, 8, dt);
+          cardRoot.rotation.z = damp(cardRoot.rotation.z, 0, 8, dt);
+
+          // Center the open bifold spread cleanly on screen while swinging cover open
+          cardPagesCenter.position.x = lerp(0, CARD_W * 0.44, easeInOutCubic(t));
+          frontCoverPivot.rotation.y = lerp(0, -Math.PI * 0.88, e);
+
+          if (t >= 1) {
+            state = STATES.CARD_OPEN;
+            stateTime = 0;
+            updateUI();
+          }
+
+        } else if (state === STATES.CARD_OPEN) {
+          // Gentle breathable hover while reading the inside text (keep flat for crisp text)
+          cardRoot.position.y = 0.03 + Math.sin(globalT * 1.3) * 0.015;
+          cardRoot.rotation.y = damp(cardRoot.rotation.y, smoothPointer.x * 0.04, 5, dt);
+          cardRoot.rotation.x = damp(cardRoot.rotation.x, -smoothPointer.y * 0.025, 5, dt);
+          floorShadow.scale.set(1.55, 1.0, 1);
+          floorShadow.material.opacity = 0.6;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
