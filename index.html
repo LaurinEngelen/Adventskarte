@@ -206,6 +206,10 @@
       pointer-events: none;
     }
 
+    .gate-overlay[hidden] {
+      display: none !important;
+    }
+
     .gate-card {
       width: 100%;
       max-width: 380px;
@@ -2022,6 +2026,7 @@
 
       if (isUnlocked) {
         gateOverlay.hidden = true;
+        gateOverlay.remove();
         container.classList.remove('locked');
       }
 
