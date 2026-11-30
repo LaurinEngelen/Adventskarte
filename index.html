@@ -2014,7 +2014,16 @@
       const gateError = document.getElementById('gate-error');
 
       const EXPECTED_SHA256 = '31f1f7861b67dad14f693d59aee6d3bbd0aa91e6f8fdd9245ff65875cff146da';
+      const SESSION_KEY = 'adventskarte_unlocked_v1';
       let isUnlocked = false;
+      try {
+        isUnlocked = sessionStorage.getItem(SESSION_KEY) === '1';
+      } catch (_) {}
+
+      if (isUnlocked) {
+        gateOverlay.hidden = true;
+        container.classList.remove('locked');
+      }
 
       async function verifyPassword(val) {
         if (window.crypto && window.crypto.subtle) {
@@ -2032,6 +2041,9 @@
         const ok = await verifyPassword(gateInput.value);
         if (ok) {
           isUnlocked = true;
+          try {
+            sessionStorage.setItem(SESSION_KEY, '1');
+          } catch (_) {}
           gateError.classList.remove('visible');
           gateOverlay.classList.add('unlocked');
           container.classList.remove('locked');
