@@ -397,10 +397,10 @@
       const ENV_R = 0.075;
 
       const OUTLINE_COLOR = 0x7b5f34; // Warm playful comic/storybook contour
-      const PAPER_HEX = '#f6eed9';
-      const GOLD_MAIN = '#a08242';
-      const GOLD_DARK = '#7d622c';
-      const GOLD_LIGHT = '#cbb06e';
+      const PAPER_HEX = '#efe3c6';
+      const GOLD_MAIN = '#876623';
+      const GOLD_DARK = '#5e4412';
+      const GOLD_LIGHT = '#b8943e';
 
       const LETTER_PARAGRAPHS = [
         'Hinter diesem ersten Türchen wartet der Anfang eines Geheimnisses auf dich.',
@@ -496,9 +496,9 @@
 
       function drawPaperBase(ctx, w, h) {
         const grad = ctx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, '#fbf6e7');
+        grad.addColorStop(0, '#f5ebd4');
         grad.addColorStop(0.5, PAPER_HEX);
-        grad.addColorStop(1, '#efe4c8');
+        grad.addColorStop(1, '#e5d5b0');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
@@ -1537,19 +1537,19 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
       container.appendChild(renderer.domElement);
 
-      // Soft warm studio lighting for playful rounded paper look
-      const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xeadfca, 1.05);
+      // Balanced warm studio lighting so paper isn't over-exposed and gold filigree pops
+      const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xeadfca, 0.68);
       scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight(0xfff8ea, 0.72);
+      const keyLight = new THREE.DirectionalLight(0xfff8ea, 0.42);
       keyLight.position.set(3.5, 5.2, 6.5);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xf6f0ff, 0.28);
+      const fillLight = new THREE.DirectionalLight(0xf6f0ff, 0.18);
       fillLight.position.set(-4.5, 1.5, 4.0);
       scene.add(fillLight);
 
-      const rimLight = new THREE.DirectionalLight(0xffe9ba, 0.32);
+      const rimLight = new THREE.DirectionalLight(0xffe9ba, 0.22);
       rimLight.position.set(0, 4.0, -5.0);
       scene.add(rimLight);
 
@@ -2097,12 +2097,12 @@
         const tanHalfV = Math.tan(vFovRad / 2);
 
         if (state === STATES.CARD_OPEN || state === STATES.CARD_OPENING) {
-          // Comfortable open-card zoom (~10% further back for balanced overview + crisp reading)
-          const neededW = 4.65;
-          const neededH = 3.45;
+          // Zoomed out ~20% further for generous breathing room around the opened card
+          const neededW = 5.60;
+          const neededH = 4.15;
           const zForH = (neededH / 2) / tanHalfV;
           const zForW = (neededW / 2) / (tanHalfV * aspect);
-          return Math.max(5.35, zForH, zForW);
+          return Math.max(6.45, zForH, zForW);
         }
 
         // Closed card or 4:3 envelope
